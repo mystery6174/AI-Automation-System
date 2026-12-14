@@ -3,39 +3,951 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI Failover Studio</title>
+  <title>AI Failover Studio // Multi-Model Router</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" />
   <style>
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: #0b0f19; color: #e2e8f0; display: flex; justify-content: center; height: 100vh; }
-    .app { width: 100%; max-width: 760px; display: flex; flex-direction: column; height: 100vh; padding: 16px; }
-    .header { padding: 12px 16px; background: #111827; border: 1px solid #1f2937; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; }
-    .badge { font-size: 12px; padding: 4px 10px; border-radius: 999px; background: rgba(16, 185, 129, 0.15); color: #34d399; }
-    .messages { flex: 1; overflow-y: auto; padding: 16px 4px; display: flex; flex-direction: column; gap: 12px; }
-    .msg { max-width: 80%; padding: 12px 16px; border-radius: 14px; line-height: 1.5; white-space: pre-wrap; }
-    .user { align-self: flex-end; background: #4f46e5; color: #fff; border-bottom-right-radius: 4px; }
-    .bot { align-self: flex-start; background: #1e293b; border: 1px solid #334155; border-bottom-left-radius: 4px; }
-    .input-row { display: flex; gap: 10px; padding-top: 8px; }
-    input { flex: 1; padding: 14px 16px; border-radius: 12px; border: 1px solid #334155; background: #111827; color: #fff; font-size: 15px; outline: none; }
-    input:focus { border-color: #6366f1; }
-    button { padding: 0 22px; border-radius: 12px; border: none; background: #6366f1; color: #fff; font-weight: 600; cursor: pointer; }
-    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    :root {
+      --bg: #FFFDF5;
+      --paper: #FFFFFF;
+      --ink: #0B0B0B;
+      --lime: #C8FF00;
+      --yellow: #FFE600;
+      --coral: #FF5C35;
+      --cyan: #5CE1E6;
+      --violet: #B892FF;
+      --muted: #E8E4D8;
+      --border: 3px solid #0B0B0B;
+      --shadow-sm: 3px 3px 0px #0B0B0B;
+      --shadow: 5px 5px 0px #0B0B0B;
+      --shadow-lg: 8px 8px 0px #0B0B0B;
+      --font-sans: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+      --font-mono: 'Space Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      background-color: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      overflow: hidden;
+    }
+
+    /* Blueprint dot-grid background */
+    body {
+      background-image:
+        radial-gradient(#0B0B0B 1.1px, transparent 1.1px);
+      background-size: 22px 22px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top Brutalist Marquee */
+    .ticker-wrap {
+      background: var(--ink);
+      color: var(--lime);
+      border-bottom: var(--border);
+      overflow: hidden;
+      white-space: nowrap;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      padding: 7px 0;
+      flex-shrink: 0;
+      user-select: none;
+    }
+
+    .ticker-track {
+      display: inline-flex;
+      gap: 32px;
+      animation: marquee 28s linear infinite;
+    }
+
+    .ticker-wrap:hover .ticker-track {
+      animation-play-state: paused;
+    }
+
+    @keyframes marquee {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+
+    /* Main Shell */
+    .studio-shell {
+      flex: 1;
+      min-height: 0;
+      max-width: 1320px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 18px;
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 18px;
+    }
+
+    /* Brutalist Card Base */
+    .brutal-card {
+      background: var(--paper);
+      border: var(--border);
+      box-shadow: var(--shadow);
+    }
+
+    /* Left Sidebar */
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-height: 0;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .sidebar::-webkit-scrollbar {
+      width: 8px;
+    }
+    .sidebar::-webkit-scrollbar-thumb {
+      background: var(--ink);
+    }
+
+    /* Brand Header Card */
+    .brand-card {
+      background: var(--yellow);
+      padding: 16px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .brand-sticker {
+      position: absolute;
+      top: -12px;
+      right: -12px;
+      width: 68px;
+      height: 68px;
+      animation: spin-slow 18s linear infinite;
+      pointer-events: none;
+    }
+
+    @keyframes spin-slow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .brand-kicker {
+      display: inline-block;
+      background: var(--ink);
+      color: var(--lime);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      letter-spacing: 0.06em;
+      margin-bottom: 10px;
+    }
+
+    .brand-title {
+      font-size: 26px;
+      line-height: 1.05;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: -0.02em;
+      max-width: 85%;
+    }
+
+    .brand-sub {
+      margin-top: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1.35;
+    }
+
+    /* Pipeline Graphic Card */
+    .pipeline-card {
+      padding: 14px;
+      background: var(--paper);
+    }
+
+    .section-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+      border-bottom: 2px dashed var(--ink);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 8px;
+      border: 2px solid var(--ink);
+      background: var(--lime);
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    .status-pill.busy {
+      background: var(--yellow);
+    }
+
+    .status-pill.error {
+      background: var(--coral);
+      color: #fff;
+    }
+
+    .led {
+      width: 8px;
+      height: 8px;
+      background: var(--ink);
+      display: inline-block;
+    }
+
+    .status-pill.busy .led {
+      animation: blink 0.6s steps(2, start) infinite;
+    }
+
+    @keyframes blink {
+      to { opacity: 0; }
+    }
+
+    .pipeline-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .pipe-node {
+      transition: transform 0.15s ease;
+    }
+
+    .pipe-flow {
+      stroke-dasharray: 6 6;
+      animation: flow 1s linear infinite;
+    }
+
+    .pipe-flow.idle {
+      animation: none;
+      stroke-dasharray: none;
+    }
+
+    @keyframes flow {
+      to { stroke-dashoffset: -24; }
+    }
+
+    /* Telemetry Grid */
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .stat-box {
+      background: var(--paper);
+      border: var(--border);
+      box-shadow: var(--shadow-sm);
+      padding: 10px 12px;
+    }
+
+    .stat-box.accent-cyan { background: var(--cyan); }
+    .stat-box.accent-violet { background: var(--violet); }
+
+    .stat-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    /* Session Card */
+    .session-card {
+      padding: 14px;
+      background: var(--paper);
+    }
+
+    .session-id-box {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      background: var(--muted);
+      border: 2px solid var(--ink);
+      padding: 8px 10px;
+      word-break: break-all;
+      margin-bottom: 10px;
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .brutal-btn {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 9px 12px;
+      border: var(--border);
+      background: var(--paper);
+      color: var(--ink);
+      box-shadow: var(--shadow-sm);
+      cursor: pointer;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.12s ease;
+    }
+
+    .brutal-btn:hover:not(:disabled) {
+      background: var(--yellow);
+    }
+
+    .brutal-btn:active:not(:disabled) {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0px var(--ink);
+    }
+
+    .brutal-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .brutal-btn.danger:hover:not(:disabled) {
+      background: var(--coral);
+      color: #fff;
+    }
+
+    /* Barcode / Halftone Graphic Footer */
+    .graphic-stamp {
+      padding: 12px 14px;
+      background: var(--ink);
+      color: var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .barcode {
+      display: flex;
+      align-items: stretch;
+      height: 28px;
+      gap: 2px;
+    }
+
+    .barcode span {
+      display: block;
+      background: var(--lime);
+    }
+
+    .stamp-meta {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      text-align: right;
+      line-height: 1.3;
+    }
+
+    /* Right Chat Stage */
+    .chat-stage {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      background: var(--paper);
+      border: var(--border);
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+    }
+
+    /* Chat Top Bar */
+    .chat-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      background: var(--cyan);
+      border-bottom: var(--border);
+      flex-shrink: 0;
+    }
+
+    .chat-topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .window-dots {
+      display: flex;
+      gap: 6px;
+    }
+
+    .window-dots span {
+      width: 12px;
+      height: 12px;
+      border: 2px solid var(--ink);
+      background: var(--paper);
+      display: block;
+    }
+
+    .window-dots span:nth-child(1) { background: var(--coral); }
+    .window-dots span:nth-child(2) { background: var(--yellow); }
+    .window-dots span:nth-child(3) { background: var(--lime); }
+
+    .chat-title {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .route-badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      background: var(--lime);
+      border: 2px solid var(--ink);
+      box-shadow: 2px 2px 0px var(--ink);
+      white-space: nowrap;
+    }
+
+    /* Messages Area */
+    .messages {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(to right, rgba(11, 11, 11, 0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(11, 11, 11, 0.05) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+
+    .messages::-webkit-scrollbar {
+      width: 10px;
+    }
+    .messages::-webkit-scrollbar-track {
+      background: var(--muted);
+      border-left: 2px solid var(--ink);
+    }
+    .messages::-webkit-scrollbar-thumb {
+      background: var(--ink);
+    }
+
+    /* Empty State Hero */
+    .empty-state {
+      margin: auto;
+      max-width: 540px;
+      width: 100%;
+      background: var(--paper);
+      border: var(--border);
+      box-shadow: var(--shadow);
+      padding: 22px;
+      position: relative;
+    }
+
+    .empty-tag {
+      display: inline-block;
+      background: var(--coral);
+      color: #fff;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border: 2px solid var(--ink);
+      margin-bottom: 10px;
+      transform: rotate(-1.5deg);
+    }
+
+    .empty-state h2 {
+      font-size: 22px;
+      font-weight: 700;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .empty-state p {
+      font-size: 14px;
+      line-height: 1.5;
+      margin-bottom: 16px;
+    }
+
+    .starter-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .starter-chip {
+      text-align: left;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 10px 12px;
+      background: var(--muted);
+      border: 2px solid var(--ink);
+      box-shadow: 3px 3px 0px var(--ink);
+      cursor: pointer;
+      transition: transform 0.08s ease, background 0.12s ease, box-shadow 0.08s ease;
+    }
+
+    .starter-chip:hover {
+      background: var(--lime);
+      transform: translate(-1px, -1px);
+      box-shadow: 4px 4px 0px var(--ink);
+    }
+
+    .starter-chip:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0px var(--ink);
+    }
+
+    /* Message Bubbles */
+    .msg-row {
+      display: flex;
+      flex-direction: column;
+      max-width: 82%;
+      animation: popIn 0.16s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .msg-row.user {
+      align-self: flex-end;
+      align-items: flex-end;
+    }
+
+    .msg-row.bot {
+      align-self: flex-start;
+      align-items: flex-start;
+    }
+
+    .msg-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .role-tag {
+      padding: 2px 6px;
+      border: 2px solid var(--ink);
+      background: var(--ink);
+      color: var(--lime);
+    }
+
+    .msg-row.user .role-tag {
+      background: var(--yellow);
+      color: var(--ink);
+    }
+
+    .msg-bubble {
+      padding: 13px 16px;
+      border: var(--border);
+      box-shadow: var(--shadow);
+      line-height: 1.55;
+      font-size: 15px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      position: relative;
+    }
+
+    .msg-row.user .msg-bubble {
+      background: var(--yellow);
+      color: var(--ink);
+    }
+
+    .msg-row.bot .msg-bubble {
+      background: var(--paper);
+      color: var(--ink);
+    }
+
+    .msg-row.bot.is-error .msg-bubble {
+      background: var(--coral);
+      color: #fff;
+    }
+
+    .msg-actions {
+      margin-top: 6px;
+      display: flex;
+      gap: 6px;
+    }
+
+    .mini-btn {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border: 2px solid var(--ink);
+      background: var(--paper);
+      cursor: pointer;
+    }
+
+    .mini-btn:hover {
+      background: var(--lime);
+    }
+
+    /* Thinking Loader */
+    .thinking-blocks {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .t-sq {
+      width: 11px;
+      height: 11px;
+      border: 2px solid var(--ink);
+      background: var(--lime);
+      animation: bounce-sq 0.75s infinite alternate;
+    }
+
+    .t-sq:nth-child(2) { background: var(--cyan); animation-delay: 0.15s; }
+    .t-sq:nth-child(3) { background: var(--coral); animation-delay: 0.3s; }
+
+    @keyframes bounce-sq {
+      from { transform: translateY(0); }
+      to { transform: translateY(-5px); }
+    }
+
+    /* Input Composer */
+    .composer {
+      padding: 14px 16px;
+      background: var(--paper);
+      border-top: var(--border);
+      flex-shrink: 0;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 12px;
+      align-items: stretch;
+    }
+
+    .prompt-input {
+      flex: 1;
+      padding: 12px 14px;
+      border: var(--border);
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      font-weight: 500;
+      resize: none;
+      min-height: 50px;
+      max-height: 140px;
+      outline: none;
+      box-shadow: var(--shadow-sm);
+      transition: background 0.12s ease;
+    }
+
+    .prompt-input:focus {
+      background: #FFFFFF;
+    }
+
+    .prompt-input::placeholder {
+      color: #555;
+      font-family: var(--font-mono);
+      font-size: 13px;
+    }
+
+    .send-btn {
+      padding: 0 24px;
+      border: var(--border);
+      background: var(--lime);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      box-shadow: var(--shadow-sm);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.12s ease;
+    }
+
+    .send-btn:hover:not(:disabled) {
+      background: var(--yellow);
+    }
+
+    .send-btn:active:not(:disabled) {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0px var(--ink);
+    }
+
+    .send-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      background: var(--muted);
+    }
+
+    .composer-hint {
+      margin-top: 8px;
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: #444;
+    }
+
+    /* Responsive */
+    @media (max-width: 920px) {
+      html, body {
+        overflow: auto;
+        height: auto;
+        min-height: 100%;
+      }
+
+      .studio-shell {
+        grid-template-columns: 1fr;
+        padding: 12px;
+        gap: 14px;
+        overflow: visible;
+      }
+
+      .sidebar {
+        overflow: visible;
+        padding-right: 0;
+      }
+
+      .chat-stage {
+        height: 75vh;
+        min-height: 480px;
+      }
+
+      .starter-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .msg-row {
+        max-width: 92%;
+      }
+    }
   </style>
 </head>
 <body>
-  <div class="app">
-    <div class="header">
-      <strong>Multi-Model AI Router</strong>
-      <span class="badge">Gemini → Groq Failover</span>
+
+  <!-- Brutalist Marquee Ticker -->
+  <div class="ticker-wrap" aria-hidden="true">
+    <div class="ticker-track">
+      <span>MULTI-MODEL AI ROUTER</span><span>//</span>
+      <span>GEMINI PRIMARY -&gt; GROQ FAILOVER</span><span>//</span>
+      <span>N8N CLOUD WEBHOOK</span><span>//</span>
+      <span>ZERO-DOWNTIME INFERENCE</span><span>//</span>
+      <span>NEO-BRUTALIST STUDIO v2.0</span><span>//</span>
+      <span>MULTI-MODEL AI ROUTER</span><span>//</span>
+      <span>GEMINI PRIMARY -&gt; GROQ FAILOVER</span><span>//</span>
+      <span>N8N CLOUD WEBHOOK</span><span>//</span>
+      <span>ZERO-DOWNTIME INFERENCE</span><span>//</span>
+      <span>NEO-BRUTALIST STUDIO v2.0</span><span>//</span>
     </div>
-    <div id="messages" class="messages"></div>
-    <form id="chat-form" class="input-row">
-      <input id="prompt" type="text" placeholder="Ask anything..." autocomplete="off" required />
-      <button id="send-btn" type="submit">Send</button>
-    </form>
   </div>
+
+  <main class="studio-shell">
+    <!-- Left Control & Graphic Sidebar -->
+    <aside class="sidebar">
+      <!-- Brand Card with Rotating Starburst Sticker -->
+      <section class="brutal-card brand-card">
+        <svg class="brand-sticker" viewBox="0 0 100 100" aria-hidden="true">
+          <polygon points="50,2 61,28 89,18 74,43 98,58 70,66 78,94 52,77 32,97 31,69 3,66 25,48 8,24 36,30"
+            fill="#C8FF00" stroke="#0B0B0B" stroke-width="4" stroke-linejoin="round" />
+        </svg>
+        <span class="brand-kicker">SYS // FAILOVER_01</span>
+        <h1 class="brand-title">AI Failover Studio</h1>
+        <p class="brand-sub">Resilient multi-model chat router powered by n8n. Primary inference on Gemini with automatic Groq fallback.</p>
+      </section>
+
+      <!-- Live Routing Schematic Graphic -->
+      <section class="brutal-card pipeline-card">
+        <div class="section-label">
+          <span>Routing Schematic</span>
+          <span id="status-pill" class="status-pill">
+            <span class="led"></span>
+            <span id="status-text">READY</span>
+          </span>
+        </div>
+
+        <svg class="pipeline-svg" viewBox="0 0 300 148" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Gemini to Groq failover routing diagram">
+          <!-- Connector lines -->
+          <path id="path-in" d="M74 36 H112" stroke="#0B0B0B" stroke-width="3" class="pipe-flow idle" />
+          <path id="path-primary" d="M188 36 H220" stroke="#0B0B0B" stroke-width="3" class="pipe-flow idle" />
+          <path id="path-failover" d="M150 58 V112 H220" stroke="#0B0B0B" stroke-width="3" stroke-dasharray="5 4" />
+
+          <!-- Failover label -->
+          <rect x="114" y="74" width="72" height="18" fill="#FF5C35" stroke="#0B0B0B" stroke-width="2" />
+          <text x="150" y="86" text-anchor="middle" fill="#FFFFFF" font-family="Space Mono, monospace" font-size="9" font-weight="700">FAILOVER</text>
+
+          <!-- Node: Client -->
+          <g class="pipe-node">
+            <rect x="6" y="16" width="68" height="40" fill="#FFE600" stroke="#0B0B0B" stroke-width="3" />
+            <text x="40" y="34" text-anchor="middle" fill="#0B0B0B" font-family="Space Mono, monospace" font-size="10" font-weight="700">CLIENT</text>
+            <text x="40" y="47" text-anchor="middle" fill="#0B0B0B" font-family="Space Mono, monospace" font-size="8">WEB UI</text>
+          </g>
+
+          <!-- Node: n8n Router -->
+          <g class="pipe-node">
+            <rect id="node-router" x="112" y="14" width="76" height="44" fill="#5CE1E6" stroke="#0B0B0B" stroke-width="3" />
+            <text x="150" y="34" text-anchor="middle" fill="#0B0B0B" font-family="Space Mono, monospace" font-size="10" font-weight="700">n8n</text>
+            <text x="150" y="47" text-anchor="middle" fill="#0B0B0B" font-family="Space Mono, monospace" font-size="8">ROUTER</text>
+          </g>
+
+          <!-- Node: Gemini Primary -->
+          <g class="pipe-node">
+            <rect id="node-gemini" x="220" y="14" width="74" height="44" fill="#C8FF00" stroke="#0B0B0B" stroke-width="3" />
+            <text x="257" y="34" text-anchor="middle" fill="#0B0B0B" font-family="Space Mono, monospace" font-size="10" font-weight="700">GEMINI</text>
+            <text x="257" y="47" text-anchor="middle" fill="#0B0B0B" font-family="Space Mono, monospace" font-size="8">PRIMARY</text>
+          </g>
+
+          <!-- Node: Groq Backup -->
+          <g class="pipe-node">
+            <rect id="node-groq" x="220" y="90" width="74" height="44" fill="#B892FF" stroke="#0B0B0B" stroke-width="3" />
+            <text x="257" y="110" text-anchor="middle" fill="#0B0B0B" font-family="Space Mono, monospace" font-size="10" font-weight="700">GROQ</text>
+            <text x="257" y="123" text-anchor="middle" fill="#0B0B0B" font-family="Space Mono, monospace" font-size="8">BACKUP</text>
+          </g>
+        </svg>
+      </section>
+
+      <!-- Live Telemetry -->
+      <section class="telemetry-grid">
+        <div class="stat-box accent-cyan">
+          <div class="stat-label">Prompts Sent</div>
+          <div id="stat-count" class="stat-value">0</div>
+        </div>
+        <div class="stat-box accent-violet">
+          <div class="stat-label">Last Latency</div>
+          <div id="stat-latency" class="stat-value">--</div>
+        </div>
+      </section>
+
+      <!-- Session Controls -->
+      <section class="brutal-card session-card">
+        <div class="section-label">
+          <span>Session Memory</span>
+          <span>LOCALSTORAGE</span>
+        </div>
+        <div id="session-display" class="session-id-box">Loading...</div>
+        <div class="btn-row">
+          <button id="copy-session-btn" type="button" class="brutal-btn">Copy ID</button>
+          <button id="new-session-btn" type="button" class="brutal-btn danger">Reset Chat</button>
+        </div>
+      </section>
+
+      <!-- Graphic Barcode Stamp -->
+      <section class="brutal-card graphic-stamp" aria-hidden="true">
+        <div class="barcode">
+          <span style="width:4px"></span>
+          <span style="width:2px"></span>
+          <span style="width:6px"></span>
+          <span style="width:2px"></span>
+          <span style="width:3px"></span>
+          <span style="width:5px"></span>
+          <span style="width:2px"></span>
+          <span style="width:4px"></span>
+          <span style="width:7px"></span>
+          <span style="width:2px"></span>
+          <span style="width:3px"></span>
+          <span style="width:5px"></span>
+        </div>
+        <div class="stamp-meta">
+          <div>ROUTE: GEMINI &rarr; GROQ</div>
+          <div>CORS // WEBHOOK_CHAT</div>
+        </div>
+      </section>
+    </aside>
+
+    <!-- Right Chat Workspace -->
+    <section class="chat-stage">
+      <header class="chat-topbar">
+        <div class="chat-topbar-left">
+          <div class="window-dots" aria-hidden="true">
+            <span></span><span></span><span></span>
+          </div>
+          <span class="chat-title">MULTI-MODEL AI ROUTER // TERMINAL</span>
+        </div>
+        <span class="route-badge">Gemini &rarr; Groq Failover</span>
+      </header>
+
+      <div id="messages" class="messages">
+        <div id="empty-state" class="empty-state">
+          <span class="empty-tag">NO-FLUFF INTERFACE</span>
+          <h2>Ready for inference.</h2>
+          <p>Your messages are persisted under your browser's session ID and routed through n8n with automatic Gemini &rarr; Groq failover.</p>
+          <div class="starter-grid">
+            <button type="button" class="starter-chip" data-prompt="Explain how LLM failover routing improves uptime in 3 bullet points.">Explain LLM failover uptime</button>
+            <button type="button" class="starter-chip" data-prompt="Write a concise Python retry decorator with exponential backoff.">Python retry decorator</button>
+            <button type="button" class="starter-chip" data-prompt="Give me 5 sharp ideas for an AI automation workflow in n8n.">5 n8n workflow ideas</button>
+            <button type="button" class="starter-chip" data-prompt="Summarize what makes Neo-Brutalism distinct in web design.">What is Neo-Brutalism?</button>
+          </div>
+        </div>
+      </div>
+
+      <form id="chat-form" class="composer">
+        <div class="input-row">
+          <textarea
+            id="prompt"
+            class="prompt-input"
+            rows="1"
+            placeholder="TYPE YOUR PROMPT HERE..."
+            autocomplete="off"
+            required
+          ></textarea>
+          <button id="send-btn" class="send-btn" type="submit">
+            <span>SEND</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+              <polyline points="12 5 19 12 12 19"></polyline>
+            </svg>
+          </button>
+        </div>
+        <div class="composer-hint">
+          <span>ENTER TO SEND // SHIFT+ENTER FOR NEW LINE</span>
+          <span>N8N_SESSION ACTIVE</span>
+        </div>
+      </form>
+    </section>
+  </main>
 
   <script>
     const WEBHOOK_URL = 'https://mystery3156.app.n8n.cloud/webhook/c34d0b1d-16f1-4af2-bb1e-3854448a54bd/chat';
+
     // Persist a unique sessionId per browser tab/user so n8n remembers history
     let sessionId = localStorage.getItem('n8n_session_id');
     if (!sessionId) {
@@ -44,28 +956,129 @@
     }
 
     const messagesEl = document.getElementById('messages');
+    const emptyStateEl = document.getElementById('empty-state');
     const formEl = document.getElementById('chat-form');
     const inputEl = document.getElementById('prompt');
     const btnEl = document.getElementById('send-btn');
 
-    function addBubble(text, role) {
-      const div = document.createElement('div');
-      div.className = `msg ${role}`;
-      div.textContent = text;
-      messagesEl.appendChild(div);
-      messagesEl.scrollTop = messagesEl.scrollHeight;
-      return div;
+    const statusPillEl = document.getElementById('status-pill');
+    const statusTextEl = document.getElementById('status-text');
+    const pathInEl = document.getElementById('path-in');
+    const pathPrimaryEl = document.getElementById('path-primary');
+    const statCountEl = document.getElementById('stat-count');
+    const statLatencyEl = document.getElementById('stat-latency');
+    const sessionDisplayEl = document.getElementById('session-display');
+    const copySessionBtn = document.getElementById('copy-session-btn');
+    const newSessionBtn = document.getElementById('new-session-btn');
+
+    let promptCount = 0;
+
+    function renderSessionId() {
+      sessionDisplayEl.textContent = sessionId;
+    }
+    renderSessionId();
+
+    function setRouterState(state) {
+      statusPillEl.classList.remove('busy', 'error');
+      if (state === 'busy') {
+        statusPillEl.classList.add('busy');
+        statusTextEl.textContent = 'ROUTING';
+        pathInEl.classList.remove('idle');
+        pathPrimaryEl.classList.remove('idle');
+      } else if (state === 'error') {
+        statusPillEl.classList.add('error');
+        statusTextEl.textContent = 'ERR';
+        pathInEl.classList.add('idle');
+        pathPrimaryEl.classList.add('idle');
+      } else {
+        statusTextEl.textContent = 'READY';
+        pathInEl.classList.add('idle');
+        pathPrimaryEl.classList.add('idle');
+      }
     }
 
-    formEl.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const chatInput = inputEl.value.trim();
-      if (!chatInput) return;
+    function formatTime() {
+      const now = new Date();
+      return now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
 
+    function addBubble(text, role, isLoading = false) {
+      if (emptyStateEl && emptyStateEl.parentNode === messagesEl) {
+        emptyStateEl.remove();
+      }
+
+      const row = document.createElement('div');
+      row.className = `msg-row ${role}`;
+
+      const meta = document.createElement('div');
+      meta.className = 'msg-meta';
+
+      const tag = document.createElement('span');
+      tag.className = 'role-tag';
+      tag.textContent = role === 'user' ? 'YOU' : 'ROUTER // AI';
+
+      const time = document.createElement('span');
+      time.textContent = formatTime();
+
+      meta.appendChild(tag);
+      meta.appendChild(time);
+
+      const bubble = document.createElement('div');
+      bubble.className = 'msg-bubble';
+
+      if (isLoading) {
+        const loader = document.createElement('div');
+        loader.className = 'thinking-blocks';
+        loader.innerHTML = '<span class="t-sq"></span><span class="t-sq"></span><span class="t-sq"></span><span>THINKING...</span>';
+        bubble.appendChild(loader);
+      } else {
+        bubble.textContent = text;
+      }
+
+      row.appendChild(meta);
+      row.appendChild(bubble);
+
+      if (role === 'bot' && !isLoading) {
+        attachCopyAction(row, bubble);
+      }
+
+      messagesEl.appendChild(row);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+      return { row, bubble };
+    }
+
+    function attachCopyAction(row, bubble) {
+      const actions = document.createElement('div');
+      actions.className = 'msg-actions';
+      const copyBtn = document.createElement('button');
+      copyBtn.type = 'button';
+      copyBtn.className = 'mini-btn';
+      copyBtn.textContent = 'COPY';
+      copyBtn.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(bubble.textContent);
+          copyBtn.textContent = 'COPIED!';
+          setTimeout(() => { copyBtn.textContent = 'COPY'; }, 1200);
+        } catch {
+          copyBtn.textContent = 'FAILED';
+        }
+      });
+      actions.appendChild(copyBtn);
+      row.appendChild(actions);
+    }
+
+    async function sendMessage(chatInput) {
       addBubble(chatInput, 'user');
       inputEl.value = '';
+      autoResizeInput();
       btnEl.disabled = true;
-      const loadingBubble = addBubble('Thinking...', 'bot');
+      setRouterState('busy');
+
+      promptCount += 1;
+      statCountEl.textContent = String(promptCount);
+
+      const { row: loadingRow, bubble: loadingBubble } = addBubble('', 'bot', true);
+      const startTime = performance.now();
 
       try {
         const res = await fetch(WEBHOOK_URL, {
@@ -79,13 +1092,79 @@
         });
 
         const data = await res.json();
+        const elapsed = Math.round(performance.now() - startTime);
+        statLatencyEl.textContent = `${elapsed}ms`;
+
         loadingBubble.textContent = data.output || data.text || JSON.stringify(data);
+        attachCopyAction(loadingRow, loadingBubble);
+        setRouterState('ready');
       } catch (err) {
+        const elapsed = Math.round(performance.now() - startTime);
+        statLatencyEl.textContent = `${elapsed}ms`;
+        loadingRow.classList.add('is-error');
         loadingBubble.textContent = 'Connection error: check n8n Allowed Origins (CORS) and publish status.';
+        setRouterState('error');
       } finally {
         btnEl.disabled = false;
         inputEl.focus();
+        messagesEl.scrollTop = messagesEl.scrollHeight;
       }
+    }
+
+    function autoResizeInput() {
+      inputEl.style.height = 'auto';
+      inputEl.style.height = Math.min(inputEl.scrollHeight, 140) + 'px';
+    }
+
+    inputEl.addEventListener('input', autoResizeInput);
+
+    inputEl.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        formEl.requestSubmit();
+      }
+    });
+
+    formEl.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const chatInput = inputEl.value.trim();
+      if (!chatInput || btnEl.disabled) return;
+      await sendMessage(chatInput);
+    });
+
+    // Starter prompt chips
+    document.querySelectorAll('.starter-chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        if (btnEl.disabled) return;
+        const prompt = chip.getAttribute('data-prompt');
+        if (prompt) sendMessage(prompt);
+      });
+    });
+
+    // Copy Session ID
+    copySessionBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(sessionId);
+        copySessionBtn.textContent = 'Copied!';
+        setTimeout(() => { copySessionBtn.textContent = 'Copy ID'; }, 1200);
+      } catch {
+        copySessionBtn.textContent = 'Error';
+      }
+    });
+
+    // Reset Session & Clear Chat
+    newSessionBtn.addEventListener('click', () => {
+      if (btnEl.disabled) return;
+      sessionId = crypto.randomUUID();
+      localStorage.setItem('n8n_session_id', sessionId);
+      renderSessionId();
+      promptCount = 0;
+      statCountEl.textContent = '0';
+      statLatencyEl.textContent = '--';
+      setRouterState('ready');
+      messagesEl.innerHTML = '';
+      messagesEl.appendChild(emptyStateEl);
+      inputEl.focus();
     });
   </script>
 </body>
